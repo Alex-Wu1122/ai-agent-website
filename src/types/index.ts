@@ -1,7 +1,14 @@
 // ─── Data types ────────────────────────────────────────────────────────────────
 
+export type ProjectCategory =
+  | "Applications"
+  | "AI & Machine Learning"
+  | "Systems"
+  | "Games";
+
 export interface Project {
   id: string;
+  category: ProjectCategory;
   title: string;
   description: string;
   tech: string[];

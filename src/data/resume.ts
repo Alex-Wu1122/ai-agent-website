@@ -43,7 +43,7 @@ export const experience: Experience[] = [
 export const education: Education[] = [
   {
     institution: "University of Illinois Urbana-Champaign",
-    degree: "Master of Computer Science (GPA: 3.78)",
+    degree: "Master of Computer Science (GPA: 3.82)",
     year: "2025 – 2027",
   },
   {

@@ -30,10 +30,10 @@ interface ChatProps {
 }
 
 const SUGGESTIONS = [
-  "Show me your AI projects",
+  "What applications have you built?",
+  "Show me your AI & machine learning work",
   "What's your most recent work experience?",
-  "What languages and frameworks do you know?",
-  "What kind of backend systems have you built?",
+  "Have you done any systems or low-level work?",
 ];
 
 export default function Chat({ onActions, onStatusEvent, groqStatus, openrouterStatus, localStatus }: ChatProps) {

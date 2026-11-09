@@ -1,7 +1,7 @@
 import OpenAI from "openai";
 import type { ChatMessage, AgentResponse, UIAction, ModelSource } from "@/types";
 import { toolDefinitions, executeTool } from "./tools";
-import { projects } from "@/data/projects";
+import { projects, projectCategories } from "@/data/projects";
 import { experience, education, summary } from "@/data/resume";
 import { skills } from "@/data/skills";
 import { profile } from "@/data/profile";
@@ -33,7 +33,7 @@ function formatProjects(): string {
   return projects
     .map(
       (p) =>
-        `**${p.title}** [${p.tags.join(", ")}]\nTech: ${p.tech.join(", ")}\n${p.description}`
+        `**${p.title}** (${p.category}) [${p.tags.join(", ")}]\nTech: ${p.tech.join(", ")}\n${p.description}`
     )
     .join("\n\n");
 }
@@ -60,7 +60,7 @@ function formatSkills(): string {
 function buildFilterValues(): string {
   const allTags = [...new Set(projects.flatMap((p) => p.tags))];
   const allTech = [...new Set(projects.flatMap((p) => p.tech))];
-  return `Available tags: ${allTags.join(", ")}\nAvailable tech: ${allTech.join(", ")}`;
+  return `Available tags (category names also work as tags): ${[...projectCategories, ...allTags].join(", ")}\nAvailable tech: ${allTech.join(", ")}`;
 }
 
 function buildSystemPrompt(): string {
@@ -96,6 +96,12 @@ Rule 2: Call "highlight_section" on every response, pointing to the most relevan
 Rule 3: Call "filter_projects" ONLY when the question is about a specific technology, topic, or subset of projects (e.g. "AI projects", "React work", "mobile apps"). Do NOT call it when the question asks for all projects, an overview, or a summary of everything (e.g. "summarize all projects", "what have you built?", "list your projects"). In those cases, answer with a full overview without filtering.
 When calling filter_projects, ONLY use values from the lists below — do not invent new ones:
 ${buildFilterValues()}
+
+Projects are grouped into categories: ${projectCategories.join(", ")}. A question about one of these groups counts as a subset, so filter by the category name as a tag:
+- "What applications / apps have you built?" → filter_projects(tags: ["Applications"])
+- "AI", "machine learning", "LLM", "ML" work → filter_projects(tags: ["AI & Machine Learning", "AI Agent", "LLM", "Deep Learning"])
+- "systems", "low-level", "C++", "compilers", "embedded" → filter_projects(tags: ["Systems"])
+- "games", "game dev", "Unity", "Unreal" → filter_projects(tags: ["Games"])
 
 Mapping:
 - Specific topic / tech   → answer + filter_projects(tags, tech) + highlight_section("projects")
@@ -160,7 +166,7 @@ async function callModel(
       if (tags.length) parts.push(`tags: ${tags.join(", ")}`);
       if (tech.length) parts.push(`tech: ${tech.join(", ")}`);
       if (parts.length) {
-        retryHint = `You already filtered projects for ${parts.join("; ")}. Now call the answer tool and summarize what Jane has built in that area, using the project data provided above.`;
+        retryHint = `You already filtered projects for ${parts.join("; ")}. Now call the answer tool and summarize what ${profile.name.split(" ")[0]} has built in that area, using the project data provided above.`;
       }
     }
     const retryMessages: OpenAIMessage[] = [
