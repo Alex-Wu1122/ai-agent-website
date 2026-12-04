@@ -1,6 +1,7 @@
 import OpenAI from "openai";
 import type { ChatMessage, AgentResponse, UIAction, ModelSource } from "@/types";
 import { toolDefinitions, executeTool } from "./tools";
+import { inferCategoryFilter } from "./inferFilter";
 import { projects, projectCategories } from "@/data/projects";
 import { experience, education, summary } from "@/data/resume";
 import { skills } from "@/data/skills";
@@ -99,7 +100,7 @@ ${buildFilterValues()}
 
 Projects are grouped into categories: ${projectCategories.join(", ")}. A question about one of these groups counts as a subset, so filter by the category name as a tag:
 - "What applications / apps have you built?" → filter_projects(tags: ["Applications"])
-- "AI", "machine learning", "LLM", "ML" work → filter_projects(tags: ["AI & Machine Learning", "AI Agent", "LLM", "Deep Learning"])
+- "AI", "machine learning", "LLM", "ML" work → filter_projects(tags: ["AI & Machine Learning", "AI"])  (the "AI" tag also catches AI-powered apps in other categories)
 - "systems", "low-level", "C++", "compilers", "embedded" → filter_projects(tags: ["Systems"])
 - "games", "game dev", "Unity", "Unreal" → filter_projects(tags: ["Games"])
 
@@ -187,6 +188,23 @@ async function callModel(
       answer = (retryArgs.text as string) || `Feel free to ask about ${profile.name.split(" ")[0]}'s projects, experience, or skills!`;
     } catch {
       answer = `Feel free to ask about ${profile.name.split(" ")[0]}'s projects, experience, or skills!`;
+    }
+  }
+
+  // Filtering the AI category alone would hide AI-powered apps in other categories
+  for (const a of uiActions) {
+    if (a.type === "filter_projects") {
+      const tags = a.payload.tags ?? [];
+      if (tags.includes("AI & Machine Learning") && !tags.includes("AI")) a.payload.tags = [...tags, "AI"];
+    }
+  }
+
+  // Guarantee a category question filters the grid, even if the model treated it as an overview
+  if (!uiActions.some((a) => a.type === "filter_projects")) {
+    const last = messages[messages.length - 1];
+    const categories = inferCategoryFilter(typeof last.content === "string" ? last.content : "");
+    if (categories.length) {
+      uiActions.push({ type: "filter_projects", payload: { tags: categories, tech: [] } });
     }
   }
 
